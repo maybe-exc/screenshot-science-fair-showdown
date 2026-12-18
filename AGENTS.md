@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project structure
+
+- Keep pipeline calculations in `src/lib/simulation.ts` and feature UI in `src/components/aquapulse/`; route modules compose pages so detection rules remain independently testable.
+

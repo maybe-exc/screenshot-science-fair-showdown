@@ -1,0 +1,291 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import {
+  ArrowLeft,
+  ArrowRight,
+  BrainCircuit,
+  Check,
+  CircleAlert,
+  Gauge,
+  Scale,
+  Waves,
+} from "lucide-react";
+
+export const Route = createFileRoute("/method")({
+  head: () => ({
+    meta: [
+      { title: "Engineering Method — AquaPulse" },
+      {
+        name: "description",
+        content:
+          "See the mass-balance equation, pressure evidence, uncertainty checks, anomaly scoring, and limitations behind the AquaPulse student engineering prototype.",
+      },
+      { property: "og:title", content: "The Physics Behind AquaPulse" },
+      {
+        property: "og:description",
+        content:
+          "An explainable method for turning pipeline measurements into inspection priorities.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
+  component: MethodPage,
+});
+
+const methodSteps = [
+  {
+    number: "01",
+    icon: Waves,
+    title: "Measure the balance",
+    text: "Compare water entering and leaving each section. In a steady, incompressible pipe with no storage change, a persistent positive difference may indicate loss.",
+  },
+  {
+    number: "02",
+    icon: Gauge,
+    title: "Look for physical support",
+    text: "Check whether an extra pressure drop and downstream changes support the flow evidence. One strange reading is not enough for a confident conclusion.",
+  },
+  {
+    number: "03",
+    icon: Scale,
+    title: "Compare all five sections",
+    text: "Rank localized evidence rather than reacting to network-wide changes. A demand peak affects every section; a leak usually creates a local imbalance.",
+  },
+];
+
+function MethodPage() {
+  return (
+    <div className="mx-auto max-w-[1240px] px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
+      <Link
+        to="/"
+        className="mb-8 inline-flex items-center gap-2 text-xs font-bold text-muted-foreground transition-colors hover:text-primary"
+      >
+        <ArrowLeft className="size-4" /> Back to live monitor
+      </Link>
+
+      <header className="mb-10 grid gap-8 lg:grid-cols-[1.15fr_0.85fr] lg:items-end">
+        <div>
+          <p className="mb-3 font-mono text-[10px] font-bold tracking-[0.18em] text-primary">
+            ENGINEERING METHOD / VERSION 1.0
+          </p>
+          <h1 className="max-w-2xl text-4xl font-extrabold leading-[1.08] tracking-[-0.045em] text-primary sm:text-5xl">
+            The physics behind the pulse.
+          </h1>
+          <p className="mt-5 max-w-2xl text-sm leading-7 text-muted-foreground sm:text-base">
+            AquaPulse is an explainable prototype. It combines conservation of mass, pressure
+            patterns, measurement uncertainty, and historical trends to decide which section
+            deserves attention first.
+          </p>
+        </div>
+        <div className="rounded-2xl bg-primary p-6 text-primary-foreground">
+          <p className="mb-4 font-mono text-[10px] font-semibold tracking-[0.14em] text-aqua">
+            CORE MASS-BALANCE MODEL
+          </p>
+          <p className="font-mono text-xl font-semibold tracking-tight sm:text-2xl">
+            Q<sub>in</sub> − Q<sub>out</sub> = ΔS + Q<sub>loss</sub>
+          </p>
+          <p className="mt-4 text-xs leading-relaxed text-primary-foreground/70">
+            For this demo, steady state means ΔS ≈ 0. A remaining positive difference is
+            investigated—not automatically called a leak.
+          </p>
+        </div>
+      </header>
+
+      <section className="mb-10 grid gap-4 md:grid-cols-3" aria-label="Three analysis steps">
+        {methodSteps.map((step) => (
+          <article key={step.number} className="rounded-2xl border bg-card p-6">
+            <div className="mb-8 flex items-center justify-between">
+              <span className="font-mono text-xs font-bold text-aqua">{step.number}</span>
+              <span className="flex size-10 items-center justify-center rounded-xl bg-secondary text-primary">
+                <step.icon className="size-5" />
+              </span>
+            </div>
+            <h2 className="text-lg font-bold tracking-tight">{step.title}</h2>
+            <p className="mt-3 text-xs leading-6 text-muted-foreground">{step.text}</p>
+          </article>
+        ))}
+      </section>
+
+      <div className="mb-10 grid gap-5 lg:grid-cols-[1.15fr_0.85fr]">
+        <section className="rounded-2xl border bg-card" aria-labelledby="worked-example-title">
+          <div className="border-b px-6 py-5">
+            <p className="font-mono text-[10px] font-bold tracking-[0.14em] text-aqua">
+              WORKED EXAMPLE
+            </p>
+            <h2 id="worked-example-title" className="mt-1 text-xl font-bold">
+              Why Section 03 rises to the top
+            </h2>
+          </div>
+          <div className="p-6">
+            <div className="grid grid-cols-3 gap-3">
+              <div className="rounded-xl bg-secondary p-4">
+                <p className="text-[10px] text-muted-foreground">Flow entering</p>
+                <p className="mt-2 font-mono text-xl font-bold">48.0</p>
+                <p className="mt-1 text-[10px] text-muted-foreground">L/min</p>
+              </div>
+              <div className="rounded-xl bg-secondary p-4">
+                <p className="text-[10px] text-muted-foreground">Flow leaving</p>
+                <p className="mt-2 font-mono text-xl font-bold">37.8</p>
+                <p className="mt-1 text-[10px] text-muted-foreground">L/min</p>
+              </div>
+              <div className="rounded-xl bg-secondary p-4">
+                <p className="text-[10px] text-muted-foreground">Pressure drop</p>
+                <p className="mt-2 font-mono text-xl font-bold">0.52</p>
+                <p className="mt-1 text-[10px] text-muted-foreground">bar</p>
+              </div>
+            </div>
+            <ol className="mt-6 space-y-5">
+              <li className="grid grid-cols-[28px_1fr] gap-3">
+                <span className="flex size-7 items-center justify-center rounded-full bg-primary font-mono text-[10px] font-bold text-primary-foreground">
+                  1
+                </span>
+                <div>
+                  <h3 className="text-sm font-bold">Calculate the raw imbalance</h3>
+                  <p className="mt-1 font-mono text-xs text-muted-foreground">
+                    48.0 − 37.8 = +10.2 L/min
+                  </p>
+                </div>
+              </li>
+              <li className="grid grid-cols-[28px_1fr] gap-3">
+                <span className="flex size-7 items-center justify-center rounded-full bg-primary font-mono text-[10px] font-bold text-primary-foreground">
+                  2
+                </span>
+                <div>
+                  <h3 className="text-sm font-bold">Allow for measurement uncertainty</h3>
+                  <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                    The sensor band is ±1.2 L/min. Because 10.2 is much larger, the difference
+                    deserves investigation.
+                  </p>
+                </div>
+              </li>
+              <li className="grid grid-cols-[28px_1fr] gap-3">
+                <span className="flex size-7 items-center justify-center rounded-full bg-primary font-mono text-[10px] font-bold text-primary-foreground">
+                  3
+                </span>
+                <div>
+                  <h3 className="text-sm font-bold">Check the pressure evidence</h3>
+                  <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                    The 0.52 bar drop is above the 0.24 bar baseline. Flow and pressure agree,
+                    increasing confidence in a physical loss.
+                  </p>
+                </div>
+              </li>
+            </ol>
+          </div>
+        </section>
+
+        <section className="rounded-2xl border bg-card" aria-labelledby="priority-title">
+          <div className="border-b px-6 py-5">
+            <p className="font-mono text-[10px] font-bold tracking-[0.14em] text-aqua">
+              ANOMALY SCORE → ACTION
+            </p>
+            <h2 id="priority-title" className="mt-1 text-xl font-bold">
+              Four inspection priorities
+            </h2>
+          </div>
+          <div className="divide-y px-6">
+            <div className="flex items-center gap-4 py-5">
+              <span className="w-20 rounded-full border border-risk-low/20 bg-risk-low/10 px-2.5 py-1 text-center text-[11px] font-bold text-risk-low">
+                Low
+              </span>
+              <div>
+                <p className="font-mono text-xs font-bold">0–24</p>
+                <p className="mt-1 text-xs text-muted-foreground">Readings appear consistent.</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-4 py-5">
+              <span className="w-20 rounded-full border border-risk-moderate/20 bg-risk-moderate/10 px-2.5 py-1 text-center text-[11px] font-bold text-risk-moderate">
+                Moderate
+              </span>
+              <div>
+                <p className="font-mono text-xs font-bold">25–49</p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Watch the trend; verify measurements.
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-4 py-5">
+              <span className="w-20 rounded-full border border-risk-high/20 bg-risk-high/10 px-2.5 py-1 text-center text-[11px] font-bold text-risk-high">
+                High
+              </span>
+              <div>
+                <p className="font-mono text-xs font-bold">50–74</p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Significant evidence needs investigation.
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-4 py-5">
+              <span className="w-20 rounded-full border border-risk-critical/20 bg-risk-critical/10 px-2.5 py-1 text-center text-[11px] font-bold text-risk-critical">
+                Critical
+              </span>
+              <div>
+                <p className="font-mono text-xs font-bold">75–100</p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Severe abnormalities need urgent inspection.
+                </p>
+              </div>
+            </div>
+          </div>
+          <p className="border-t bg-secondary/40 px-6 py-4 text-[11px] leading-5 text-muted-foreground">
+            The score combines localized imbalance and extra pressure drop. Sensor-only patterns are
+            capped at Moderate until calibrated.
+          </p>
+        </section>
+      </div>
+
+      <section
+        className="mb-10 grid gap-5 md:grid-cols-2"
+        aria-label="Prototype limitations and future work"
+      >
+        <article className="rounded-2xl border bg-card p-6">
+          <CircleAlert className="mb-5 size-5 text-risk-moderate" />
+          <h2 className="text-lg font-bold">What the prototype does not claim</h2>
+          <ul className="mt-4 space-y-3 text-xs leading-6 text-muted-foreground">
+            <li className="flex gap-2">
+              <Check className="mt-1 size-3.5 shrink-0 text-primary" />A high score does not confirm
+              a leak or predict failure.
+            </li>
+            <li className="flex gap-2">
+              <Check className="mt-1 size-3.5 shrink-0 text-primary" />
+              The model assumes steady, incompressible flow and fixed sensor uncertainty.
+            </li>
+            <li className="flex gap-2">
+              <Check className="mt-1 size-3.5 shrink-0 text-primary" />
+              Real networks also need valve states, storage changes, temperature, maintenance
+              records, and field verification.
+            </li>
+          </ul>
+        </article>
+        <article className="rounded-2xl border bg-card p-6">
+          <BrainCircuit className="mb-5 size-5 text-aqua" />
+          <h2 className="text-lg font-bold">Where machine learning fits next</h2>
+          <p className="mt-4 text-xs leading-6 text-muted-foreground">
+            This version uses transparent engineering rules rather than claiming a trained AI model.
+            A future version could learn normal seasonal patterns from labelled historical data,
+            then compare its anomaly score with this physics-based baseline.
+          </p>
+          <p className="mt-3 text-xs leading-6 text-muted-foreground">
+            Any learned model should remain explainable, tested against sensor faults, and reviewed
+            by a person before inspection decisions.
+          </p>
+        </article>
+      </section>
+
+      <section className="flex flex-col gap-5 rounded-2xl bg-primary p-6 text-primary-foreground sm:flex-row sm:items-center sm:justify-between sm:p-7">
+        <div>
+          <p className="font-mono text-[10px] font-bold tracking-[0.14em] text-aqua">
+            READY TO TEST THE ASSUMPTIONS?
+          </p>
+          <h2 className="mt-2 text-xl font-bold">Put the method into motion.</h2>
+        </div>
+        <Link
+          to="/"
+          className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-aqua px-5 text-sm font-bold text-primary transition-colors hover:bg-aqua/90"
+        >
+          Open the simulator <ArrowRight className="size-4" />
+        </Link>
+      </section>
+    </div>
+  );
+}
