@@ -32,4 +32,5 @@ use the editor.
 ## Project structure
 
 - Keep pipeline calculations in `src/lib/simulation.ts` and feature UI in `src/components/aquapulse/`; route modules compose pages so detection rules remain independently testable.
+- Keep source-neutral packet contracts in `src/lib/telemetry.ts` and adapters in `src/lib/sensor-source.ts`; demo and real frames must pass through the same `analyzeMeasurements` function so hardware swaps do not change detection behavior.
 

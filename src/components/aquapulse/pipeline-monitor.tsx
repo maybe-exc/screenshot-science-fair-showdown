@@ -29,7 +29,7 @@ export function PipelineMonitor({
             </h2>
           </div>
           <p className="mt-1 text-xs text-muted-foreground">
-            Five sections · six sensor nodes · steady-state model
+            Five sections · six sensor nodes · {snapshot.source === "demo" ? "simulated" : "real"} measurements
           </p>
         </div>
         <div className="flex items-center gap-3 text-[11px] font-medium text-muted-foreground">

@@ -39,7 +39,7 @@ function ChartTooltip({
 
   return (
     <div className="rounded-lg border bg-popover px-3 py-2 text-xs text-popover-foreground shadow-lg">
-      <p className="mb-1.5 font-mono font-semibold">T+{label} min</p>
+      <p className="mb-1.5 font-mono font-semibold">{label}</p>
       {payload.map((entry) => (
         <div
           key={entry.dataKey}
@@ -68,6 +68,7 @@ export function HistoryChart({ history, selectedSection }: HistoryChartProps) {
     const section = snapshot.sections[selectedSection];
     return {
       tick: snapshot.tick,
+      timeLabel: snapshot.timeLabel,
       inflow: section?.inflow ?? 0,
       outflow: section?.outflow ?? 0,
       pressureIn: section?.pressureIn ?? 0,

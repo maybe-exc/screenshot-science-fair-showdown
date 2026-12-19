@@ -3,9 +3,12 @@ import {
   ArrowLeft,
   ArrowRight,
   BrainCircuit,
+  Braces,
   Check,
   CircleAlert,
+  Cpu,
   Gauge,
+  RadioTower,
   Scale,
   Waves,
 } from "lucide-react";
@@ -17,7 +20,7 @@ export const Route = createFileRoute("/method")({
       {
         name: "description",
         content:
-          "See the mass-balance equation, pressure evidence, uncertainty checks, anomaly scoring, and limitations behind the AquaPulse student engineering prototype.",
+          "See the mass-balance equation, pressure evidence, source-independent sensor architecture, ESP32 packet contract, and limitations behind AquaPulse.",
       },
       { property: "og:title", content: "The Physics Behind AquaPulse" },
       {
@@ -52,6 +55,19 @@ const methodSteps = [
     text: "Rank localized evidence rather than reacting to network-wide changes. A demand peak affects every section; a leak usually creates a local imbalance.",
   },
 ];
+
+const sensorPacketExample = `{
+  "deviceId": "esp32-lab-01",
+  "recordedAt": "2026-12-19T07:00:00.000Z",
+  "nodes": [
+    { "flow": 48.0, "pressure": 5.20 },
+    { "flow": 48.0, "pressure": 4.96 },
+    { "flow": 48.0, "pressure": 4.72 },
+    { "flow": 38.0, "pressure": 4.18 },
+    { "flow": 38.0, "pressure": 3.94 },
+    { "flow": 38.0, "pressure": 3.70 }
+  ]
+}`;
 
 function MethodPage() {
   return (
@@ -104,6 +120,84 @@ function MethodPage() {
             <p className="mt-3 text-xs leading-6 text-muted-foreground">{step.text}</p>
           </article>
         ))}
+      </section>
+
+      <section
+        id="sensor-integration"
+        className="mb-10 scroll-mt-28 overflow-hidden rounded-2xl border bg-card"
+        aria-labelledby="sensor-integration-title"
+      >
+        <div className="border-b px-6 py-5">
+          <p className="font-mono text-[10px] font-bold tracking-[0.14em] text-aqua">
+            HARDWARE-READY ARCHITECTURE
+          </p>
+          <h2 id="sensor-integration-title" className="mt-1 text-xl font-bold">
+            One analysis engine, interchangeable sensor sources
+          </h2>
+          <p className="mt-2 max-w-3xl text-xs leading-6 text-muted-foreground">
+            The simulator and the real HTTP adapter both produce the same MeasurementFrame. The
+            analysis receives measurements—not a scenario name—so its rules do not need to change
+            when an ESP32 gateway replaces the demo.
+          </p>
+        </div>
+        <div className="grid lg:grid-cols-[0.9fr_1.1fr]">
+          <div className="border-b p-6 lg:border-b-0 lg:border-r">
+            <ol className="space-y-5">
+              <li className="flex gap-3">
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary">
+                  <Cpu className="size-4" />
+                </span>
+                <div>
+                  <h3 className="text-sm font-bold">1. Sense and normalize</h3>
+                  <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                    Six ordered nodes each report flow in L/min and pressure in bar. Node 01 is the
+                    inlet; node 06 is the outlet.
+                  </p>
+                </div>
+              </li>
+              <li className="flex gap-3">
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary">
+                  <RadioTower className="size-4" />
+                </span>
+                <div>
+                  <h3 className="text-sm font-bold">2. Serve and validate</h3>
+                  <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                    Real Sensor Mode polls a GET endpoint every 2.5 seconds. Invalid JSON, missing
+                    nodes, non-finite values, and impossible units are rejected before analysis.
+                  </p>
+                </div>
+              </li>
+              <li className="flex gap-3">
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary">
+                  <Braces className="size-4" />
+                </span>
+                <div>
+                  <h3 className="text-sm font-bold">3. Analyze and explain</h3>
+                  <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                    The shared engine calculates section balance, pressure support, anomaly scores,
+                    and inspection reasons for either source.
+                  </p>
+                </div>
+              </li>
+            </ol>
+            <p className="mt-6 rounded-xl bg-secondary/55 p-4 text-[11px] leading-5 text-muted-foreground">
+              The hosted app needs an HTTPS endpoint that permits browser CORS requests. A local
+              HTTP-only ESP32 should send its readings to a secure gateway first. Device
+              authentication, durable storage, and an AquaPulse POST ingest service are not
+              configured yet; keep device credentials in that gateway, not in browser code.
+            </p>
+          </div>
+          <div className="min-w-0 bg-primary p-6 text-primary-foreground">
+            <p className="mb-3 font-mono text-[10px] font-semibold tracking-[0.14em] text-aqua">
+              GET /readings · RESPONSE EXAMPLE
+            </p>
+            <pre className="overflow-x-auto rounded-xl border border-primary-foreground/15 bg-background/5 p-4 font-mono text-[11px] leading-6 text-primary-foreground/85"><code>{sensorPacketExample}</code></pre>
+            <p className="mt-3 text-[10px] leading-5 text-primary-foreground/60">
+              recordedAt must be an ISO 8601 timestamp. The ESP32 may POST to your own gateway;
+              AquaPulse currently reads that gateway with GET.
+            </p>
+          </div>
+        </div>
       </section>
 
       <div className="mb-10 grid gap-5 lg:grid-cols-[1.15fr_0.85fr]">

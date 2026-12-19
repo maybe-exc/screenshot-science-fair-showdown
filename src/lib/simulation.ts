@@ -1,4 +1,11 @@
-export const SECTION_COUNT = 5;
+import {
+  SECTION_COUNT,
+  SENSOR_NODE_COUNT,
+  type MeasurementFrame,
+} from "@/lib/telemetry";
+
+export { SECTION_COUNT } from "@/lib/telemetry";
+
 export const FLOW_UNCERTAINTY = 1.2;
 export const BASELINE_PRESSURE_DROP = 0.24;
 
@@ -36,6 +43,9 @@ export interface SectionReading {
 export interface Snapshot {
   tick: number;
   timeLabel: string;
+  source: MeasurementFrame["source"];
+  deviceId: string;
+  recordedAt: string;
   sections: SectionReading[];
   networkBalance: number;
   apparentLoss: number;
@@ -46,7 +56,6 @@ export interface Snapshot {
   confidence: number;
   summary: string;
   reasons: string[];
-  appliedSeverity: number;
 }
 
 export const DEFAULT_CONFIG: SimulationConfig = {
@@ -132,7 +141,8 @@ function scoreSection(residual: number, pressureExcess: number, evidence: Eviden
   );
 }
 
-export function createSnapshot(options: SnapshotOptions): Snapshot {
+/** Demo adapter: creates measurements only; it contains no detection decisions. */
+export function createDemoMeasurementFrame(options: SnapshotOptions): MeasurementFrame {
   const tick = Math.max(0, Math.round(options.tick));
   const severity = clamp(options.severity, 0, 30);
   const affectedSection = clamp(Math.round(options.affectedSection), 0, SECTION_COUNT - 1);
@@ -149,27 +159,45 @@ export function createSnapshot(options: SnapshotOptions): Snapshot {
 
   const sensorOffset = options.scenario === "sensor" && tick >= 18 ? severity * 0.65 : 0;
 
-  const nodeFlows = Array.from({ length: SECTION_COUNT + 1 }, (_, node) => {
+  const nodes = Array.from({ length: SENSOR_NODE_COUNT }, (_, node) => {
     const sensorNoise =
       Math.sin(tick * 0.73 + node * 1.7) * 0.18 + Math.cos(tick * 0.29 + node) * 0.08;
     const downstreamLoss = node > affectedSection ? physicalLoss : 0;
     const drift = node === affectedSection + 1 ? sensorOffset : 0;
-    return baseFlow + sensorNoise - downstreamLoss - drift;
-  });
-
-  const nodePressures = Array.from({ length: SECTION_COUNT + 1 }, (_, node) => {
     const baseline = BASE_PRESSURES[node] ?? 4;
     const pressureNoise = Math.sin(tick * 0.37 + node * 0.91) * 0.012;
     const demandEffect = isDemandPeak ? 0.42 : 0;
     const downstreamEffect = node > affectedSection ? physicalLoss * 0.025 : 0;
-    return baseline + pressureNoise - demandEffect - downstreamEffect;
+
+    return {
+      flow: baseFlow + sensorNoise - downstreamLoss - drift,
+      pressure: baseline + pressureNoise - demandEffect - downstreamEffect,
+    };
   });
 
+  return {
+    source: "demo",
+    deviceId: "demo-network-01",
+    recordedAt: new Date(Date.UTC(2026, 0, 1, 0, tick)).toISOString(),
+    nodes,
+  };
+}
+
+/** Source-neutral analysis: demo frames and validated hardware frames share this path. */
+export function analyzeMeasurements(frame: MeasurementFrame, sequence: number): Snapshot {
+  if (frame.nodes.length !== SENSOR_NODE_COUNT) {
+    throw new Error(`AquaPulse requires exactly ${SENSOR_NODE_COUNT} sensor nodes.`);
+  }
+
+  const tick = Math.max(0, Math.round(sequence));
+  const nodeFlows = frame.nodes.map((node) => node.flow);
+  const nodePressures = frame.nodes.map((node) => node.pressure);
+
   const sections: SectionReading[] = Array.from({ length: SECTION_COUNT }, (_, index) => {
-    const inflow = nodeFlows[index] ?? baseFlow;
+    const inflow = nodeFlows[index] ?? 0;
     const outflow = nodeFlows[index + 1] ?? inflow;
-    const pressureIn = nodePressures[index] ?? 4;
-    const pressureOut = nodePressures[index + 1] ?? pressureIn - 0.24;
+    const pressureIn = nodePressures[index] ?? 0;
+    const pressureOut = nodePressures[index + 1] ?? pressureIn - BASELINE_PRESSURE_DROP;
     const residual = inflow - outflow;
     const pressureDrop = pressureIn - pressureOut;
     const pressureExcess = pressureDrop - BASELINE_PRESSURE_DROP;
@@ -203,10 +231,12 @@ export function createSnapshot(options: SnapshotOptions): Snapshot {
     section.anomalyScore > highest.anomalyScore ? section : highest,
   );
   const priority = riskForScore(candidate.anomalyScore);
-  const firstFlow = nodeFlows[0] ?? baseFlow;
+  const firstFlow = nodeFlows[0] ?? 0;
   const lastFlow = nodeFlows[SECTION_COUNT] ?? firstFlow;
-  const networkBalance = (lastFlow / firstFlow) * 100;
+  const networkBalance = firstFlow > 0 ? (lastFlow / firstFlow) * 100 : 100;
   const largestImbalance = Math.max(0, ...sections.map((section) => section.residual));
+  const isDemandPeak =
+    nodeFlows.every((flow) => flow >= 56) && sections.every((section) => section.evidence === "normal");
 
   let assessment: Assessment = "normal";
   let suspectedSection: number | null = null;
@@ -252,7 +282,13 @@ export function createSnapshot(options: SnapshotOptions): Snapshot {
 
   return {
     tick,
-    timeLabel: `T+${String(tick).padStart(2, "0")} min`,
+    timeLabel:
+      frame.source === "demo"
+        ? `T+${String(tick).padStart(2, "0")} min`
+        : `${new Date(frame.recordedAt).toISOString().slice(11, 19)} UTC`,
+    source: frame.source,
+    deviceId: frame.deviceId,
+    recordedAt: frame.recordedAt,
     sections,
     networkBalance: roundTo(networkBalance),
     apparentLoss: roundTo(Math.max(0, firstFlow - lastFlow)),
@@ -263,16 +299,24 @@ export function createSnapshot(options: SnapshotOptions): Snapshot {
     confidence,
     summary,
     reasons,
-    appliedSeverity: roundTo(physicalLoss || sensorOffset),
   };
+}
+
+export function createSnapshot(options: SnapshotOptions): Snapshot {
+  return analyzeMeasurements(createDemoMeasurementFrame(options), options.tick);
 }
 
 export function createInitialHistory(config: SimulationConfig): Snapshot[] {
   return Array.from({ length: 30 }, (_, tick) => createSnapshot({ ...config, tick }));
 }
 
+export function appendMeasurementFrame(history: Snapshot[], frame: MeasurementFrame): Snapshot[] {
+  const nextTick = (history.at(-1)?.tick ?? -1) + 1;
+  const next = analyzeMeasurements(frame, nextTick);
+  return [...history.slice(-59), next];
+}
+
 export function appendNextSnapshot(history: Snapshot[], config: SimulationConfig): Snapshot[] {
   const nextTick = (history.at(-1)?.tick ?? -1) + 1;
-  const next = createSnapshot({ ...config, tick: nextTick });
-  return [...history.slice(-59), next];
+  return appendMeasurementFrame(history, createDemoMeasurementFrame({ ...config, tick: nextTick }));
 }
