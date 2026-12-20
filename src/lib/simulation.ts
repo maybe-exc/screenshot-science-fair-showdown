@@ -306,6 +306,34 @@ export function createSnapshot(options: SnapshotOptions): Snapshot {
   return analyzeMeasurements(createDemoMeasurementFrame(options), options.tick);
 }
 
+export interface ComparisonCase {
+  scenario: ScenarioId;
+  affectedSection: number | null;
+  expectedAssessment: Assessment;
+  snapshot: Snapshot;
+  matches: boolean;
+}
+
+/** Fixed synthetic checks, not a measurement of physical detection accuracy. */
+export function runScenarioComparison(): ComparisonCase[] {
+  return SCENARIOS.flatMap(({ id }) => {
+    const localized = id === "developing" || id === "rupture" || id === "sensor";
+    const locations = localized ? Array.from({ length: SECTION_COUNT }, (_, i) => i) : [0];
+    const expectedAssessment: Assessment = id === "sensor" ? "sensor" : localized ? "leak" : "normal";
+    return locations.map((location) => {
+      const affectedSection = localized ? location : null;
+      const snapshot = createSnapshot({ scenario: id, affectedSection: location, severity: 12, tick: 80 });
+      return {
+        scenario: id,
+        affectedSection,
+        expectedAssessment,
+        snapshot,
+        matches: snapshot.assessment === expectedAssessment && snapshot.suspectedSection === affectedSection,
+      };
+    });
+  });
+}
+
 export function createInitialHistory(config: SimulationConfig): Snapshot[] {
   return Array.from({ length: 30 }, (_, tick) => createSnapshot({ ...config, tick }));
 }

@@ -1,8 +1,27 @@
 import { describe, expect, it } from "vitest";
 
-import { createInitialHistory, createSnapshot, DEFAULT_CONFIG } from "@/lib/simulation";
+import { createInitialHistory, createSnapshot, DEFAULT_CONFIG, runScenarioComparison } from "@/lib/simulation";
 
 describe("AquaPulse detection rules", () => {
+  it("compares all 17 synthetic cases against the correct action and location", () => {
+    const cases = runScenarioComparison();
+    expect(cases).toHaveLength(17);
+    for (const scenario of ["developing", "rupture", "sensor"] as const) {
+      const localized = cases.filter((result) => result.scenario === scenario);
+      expect(localized.map((result) => result.affectedSection)).toEqual([0, 1, 2, 3, 4]);
+      for (const result of localized) {
+        expect(result.snapshot.assessment).toBe(scenario === "sensor" ? "sensor" : "leak");
+        expect(result.snapshot.suspectedSection).toBe(result.affectedSection);
+        expect(result.matches).toBe(true);
+      }
+    }
+    for (const result of cases.filter((result) => result.scenario === "normal" || result.scenario === "demand")) {
+      expect(result.snapshot.assessment).toBe("normal");
+      expect(result.snapshot.suspectedSection).toBeNull();
+      expect(result.matches).toBe(true);
+    }
+    expect(runScenarioComparison()).toEqual(cases);
+  });
   it("keeps normal measurement variation at low inspection priority", () => {
     const snapshot = createSnapshot({
       scenario: "normal",

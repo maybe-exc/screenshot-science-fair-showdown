@@ -21,6 +21,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { AnalysisPanel } from "@/components/aquapulse/analysis-panel";
 import { CompetitionBrief } from "@/components/aquapulse/competition-brief";
+import { ScenarioComparison } from "@/components/aquapulse/scenario-comparison";
 import { HistoryChart } from "@/components/aquapulse/history-chart";
 import { PipelineMonitor } from "@/components/aquapulse/pipeline-monitor";
 import { riskBadgeClass, riskDotClass } from "@/components/aquapulse/risk-styles";
@@ -675,6 +676,7 @@ function Index() {
         </section>
       )}
 
+      {mode === "demo" && <ScenarioComparison />}
       <CompetitionBrief />
     </div>
   );
