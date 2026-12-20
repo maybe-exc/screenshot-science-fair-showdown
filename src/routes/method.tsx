@@ -2,7 +2,6 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   ArrowLeft,
   ArrowRight,
-  BrainCircuit,
   Braces,
   Check,
   CircleAlert,
@@ -88,9 +87,9 @@ function MethodPage() {
             The physics behind the pulse.
           </h1>
           <p className="mt-5 max-w-2xl text-sm leading-7 text-muted-foreground sm:text-base">
-            AquaPulse is an explainable prototype. It combines conservation of mass, pressure
-            patterns, measurement uncertainty, and historical trends to decide which section
-            deserves attention first.
+            A flow difference can mean lost water, a faulty sensor, or changing operating
+            conditions. AquaPulse compares flow and pressure at neighboring nodes to separate these
+            explanations and identify the section that deserves inspection first.
           </p>
         </div>
         <div className="rounded-2xl bg-primary p-6 text-primary-foreground">
@@ -98,11 +97,12 @@ function MethodPage() {
             CORE MASS-BALANCE MODEL
           </p>
           <p className="font-mono text-xl font-semibold tracking-tight sm:text-2xl">
-            Q<sub>in</sub> − Q<sub>out</sub> = ΔS + Q<sub>loss</sub>
+            Q<sub>in</sub> − Q<sub>out</sub> = dV/dt + Q<sub>loss</sub>
           </p>
           <p className="mt-4 text-xs leading-relaxed text-primary-foreground/70">
-            For this demo, steady state means ΔS ≈ 0. A remaining positive difference is
-            investigated—not automatically called a leak.
+            Q is flow in L/min; dV/dt is the rate of stored-volume change in L/min. For this demo,
+            steady state means dV/dt ≈ 0. A remaining positive difference is investigated—not
+            automatically called a leak.
           </p>
         </div>
       </header>
@@ -151,7 +151,7 @@ function MethodPage() {
                   <h3 className="text-sm font-bold">1. Sense and normalize</h3>
                   <p className="mt-1 text-xs leading-5 text-muted-foreground">
                     Six ordered nodes each report flow in L/min and pressure in bar. Node 01 is the
-                    inlet; node 06 is the outlet.
+                    inlet; node 06 is the outlet. Each pair of adjacent nodes defines one section.
                   </p>
                 </div>
               </li>
@@ -191,7 +191,9 @@ function MethodPage() {
             <p className="mb-3 font-mono text-[10px] font-semibold tracking-[0.14em] text-aqua">
               GET /readings · RESPONSE EXAMPLE
             </p>
-            <pre className="overflow-x-auto rounded-xl border border-primary-foreground/15 bg-background/5 p-4 font-mono text-[11px] leading-6 text-primary-foreground/85"><code>{sensorPacketExample}</code></pre>
+            <pre className="overflow-x-auto rounded-xl border border-primary-foreground/15 bg-background/5 p-4 font-mono text-[11px] leading-6 text-primary-foreground/85">
+              <code>{sensorPacketExample}</code>
+            </pre>
             <p className="mt-3 text-[10px] leading-5 text-primary-foreground/60">
               recordedAt must be an ISO 8601 timestamp. The ESP32 may POST to your own gateway;
               AquaPulse currently reads that gateway with GET.
@@ -247,8 +249,9 @@ function MethodPage() {
                 <div>
                   <h3 className="text-sm font-bold">Allow for measurement uncertainty</h3>
                   <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                    The sensor band is ±1.2 L/min. Because 10.2 is much larger, the difference
-                    deserves investigation.
+                    The demo's assumed comparison band is ±1.2 L/min. Because 10.2 is much larger,
+                    the difference deserves investigation. This is a model assumption, not a
+                    measured accuracy specification for future hardware.
                   </p>
                 </div>
               </li>
@@ -259,8 +262,8 @@ function MethodPage() {
                 <div>
                   <h3 className="text-sm font-bold">Check the pressure evidence</h3>
                   <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                    The 0.52 bar drop is above the 0.24 bar baseline. Flow and pressure agree,
-                    increasing confidence in a physical loss.
+                    0.52 − 0.24 = 0.28 bar extra drop, above the engine's 0.08 bar support
+                    threshold. Flow and pressure agree, supporting inspection—not proof of a leak.
                   </p>
                 </div>
               </li>
@@ -329,6 +332,105 @@ function MethodPage() {
       </div>
 
       <section
+        className="mb-10 overflow-hidden rounded-2xl border bg-card"
+        aria-labelledby="decision-rules-title"
+      >
+        <div className="border-b px-6 py-5">
+          <p className="font-mono text-[10px] font-bold tracking-[0.14em] text-risk-low">
+            REPRODUCE THE DECISION
+          </p>
+          <h2 id="decision-rules-title" className="mt-1 text-xl font-bold">
+            Exactly how a reading becomes an action
+          </h2>
+          <p className="mt-2 text-xs leading-6 text-muted-foreground">
+            These are fixed prototype rules, not trained predictions. Calculations use
+            full-precision measurements; displayed values are rounded, so hand calculations may
+            differ slightly.
+          </p>
+        </div>
+        <div className="grid gap-6 p-6 md:grid-cols-2">
+          <div>
+            <h3 className="text-sm font-bold">1. Classify the evidence</h3>
+            <ul className="mt-3 space-y-3 text-xs leading-6 text-muted-foreground">
+              <li>
+                <strong className="text-foreground">Possible leak:</strong> ΔQ exceeds 1.2 L/min and
+                the pressure drop is at least 0.08 bar above the 0.24 bar baseline.
+              </li>
+              <li>
+                <strong className="text-foreground">Check the sensor:</strong> ΔQ exceeds 1.2 L/min,
+                but the pressure evidence does not reach that threshold.
+              </li>
+              <li>
+                <strong className="text-foreground">Normal:</strong> Neither condition applies.
+                Higher flow across every node can indicate demand rather than a localized loss.
+              </li>
+            </ul>
+          </div>
+          <div className="rounded-xl bg-secondary/45 p-5">
+            <h3 className="text-sm font-bold">2. Score and compare</h3>
+            <p className="mt-3 font-mono text-xs leading-6">
+              Leak score = 12 + 3.2 × ΔQ + 80 × extra ΔP
+            </p>
+            <p className="mt-2 text-xs leading-6 text-muted-foreground">
+              The score is limited to 0–100. For the worked example: 12 + 3.2 × 10.2 + 80 × 0.28 =
+              67.04, which gives High inspection priority.
+            </p>
+            <p className="mt-3 text-xs leading-6 text-muted-foreground">
+              Sensor-only score = 20 + 2.5 × ΔQ, capped at 49. Normal scores are capped at 20. The
+              highest-scoring section is selected; a localized action requires a score of at least
+              25.
+            </p>
+          </div>
+        </div>
+        <p className="border-t px-6 py-4 text-[11px] leading-6 text-muted-foreground">
+          The separate rule-strength percentage summarizes agreement with the chosen explanation. It
+          is not a probability, measured accuracy, or the anomaly score. This engine evaluates each
+          packet independently; charts show history but do not yet confirm persistence over time.
+        </p>
+      </section>
+
+      <section
+        className="mb-10 rounded-2xl border bg-card p-6"
+        aria-labelledby="validation-plan-title"
+      >
+        <p className="font-mono text-[10px] font-bold tracking-[0.14em] text-risk-low">
+          PROPOSED PHYSICAL EXPERIMENT
+        </p>
+        <h2 id="validation-plan-title" className="mt-2 text-xl font-bold">
+          Turn the demonstration into measurable evidence
+        </h2>
+        <p className="mt-3 max-w-3xl text-xs leading-6 text-muted-foreground">
+          Hold the pipe layout and sensor placement constant. Vary the leak location, collected loss
+          rate, and demand separately; repeat each condition. Compare the reported section with the
+          known fault, and use a reference measurement rather than the app's own estimate as truth.
+        </p>
+        <div className="mt-5 grid gap-3 md:grid-cols-3">
+          {[
+            [
+              "Localization",
+              "Correct section decisions ÷ leak trials. Report missed leaks separately.",
+            ],
+            [
+              "False alarms",
+              "Leak alerts during no-leak trials ÷ no-leak trials, including drift and demand cases.",
+            ],
+            [
+              "Detection time",
+              "Elapsed time from introducing a known leak to the first correct localized alert.",
+            ],
+          ].map(([title, text]) => (
+            <article key={title} className="rounded-xl bg-secondary/45 p-4">
+              <h3 className="text-xs font-bold">{title}</h3>
+              <p className="mt-2 text-xs leading-6 text-muted-foreground">{text}</p>
+            </article>
+          ))}
+        </div>
+        <p className="mt-4 text-[11px] leading-6 text-muted-foreground">
+          No values are reported yet: this is a test plan, not completed laboratory research.
+        </p>
+      </section>
+
+      <section
         className="mb-10 grid gap-5 md:grid-cols-2"
         aria-label="Prototype limitations and future work"
       >
@@ -352,16 +454,17 @@ function MethodPage() {
           </ul>
         </article>
         <article className="rounded-2xl border bg-card p-6">
-          <BrainCircuit className="mb-5 size-5 text-aqua" />
-          <h2 className="text-lg font-bold">Where machine learning fits next</h2>
+          <Gauge className="mb-5 size-5 text-risk-low" />
+          <h2 className="text-lg font-bold">What must be validated on the test rig</h2>
           <p className="mt-4 text-xs leading-6 text-muted-foreground">
-            This version uses transparent engineering rules rather than claiming a trained AI model.
-            A future version could learn normal seasonal patterns from labelled historical data,
-            then compare its anomaly score with this physics-based baseline.
+            Measure collected water over a timed interval to calibrate flow sensors. Check pressure
+            readings against a reference gauge, then establish the normal pressure drop for each
+            section at several flow rates before using the demo thresholds on hardware.
           </p>
           <p className="mt-3 text-xs leading-6 text-muted-foreground">
-            Any learned model should remain explainable, tested against sensor faults, and reviewed
-            by a person before inspection decisions.
+            Introduce known leaks and sensor offsets separately. Record the true section, measured
+            loss, system decision, and time to detection. Report missed leaks and false alarms as
+            well as successful detections; no physical validation results are claimed here.
           </p>
         </article>
       </section>

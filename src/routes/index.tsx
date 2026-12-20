@@ -20,6 +20,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 
 import { AnalysisPanel } from "@/components/aquapulse/analysis-panel";
+import { CompetitionBrief } from "@/components/aquapulse/competition-brief";
 import { HistoryChart } from "@/components/aquapulse/history-chart";
 import { PipelineMonitor } from "@/components/aquapulse/pipeline-monitor";
 import { riskBadgeClass, riskDotClass } from "@/components/aquapulse/risk-styles";
@@ -43,7 +44,7 @@ import type { SensorMode } from "@/lib/telemetry";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "AquaPulse — Interactive Pipeline Leak Detection Demo" },
+      { title: "AquaPulse — Pipeline Investigation Lab" },
       {
         name: "description",
         content:
@@ -128,7 +129,8 @@ function Index() {
         setRealStatus("live");
       } catch (error: unknown) {
         if (!active || controller.signal.aborted) return;
-        const detail = error instanceof Error ? error.message : "The sensor feed could not be read.";
+        const detail =
+          error instanceof Error ? error.message : "The sensor feed could not be read.";
         setRealError(`${detail} Check HTTPS, CORS, and the packet format. Retrying automatically.`);
         setRealStatus("error");
       } finally {
@@ -237,9 +239,9 @@ function Index() {
         <div className="max-w-3xl">
           <div className="mb-3 flex flex-wrap items-center gap-2 font-mono text-[10px] font-semibold tracking-[0.16em] text-primary">
             <span className="rounded-md border border-primary/15 bg-secondary px-2 py-1">
-              DEMO NETWORK 01
+              PIPELINE INVESTIGATION LAB
             </span>
-            <span className="text-muted-foreground">SOURCE-INDEPENDENT ANALYSIS</span>
+            <span className="text-muted-foreground">MEASURE · COMPARE · INVESTIGATE</span>
           </div>
           <h1
             id="page-title"
@@ -250,8 +252,8 @@ function Index() {
             Understand the cause.
           </h1>
           <p className="mt-4 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-            Turn pressure and flow readings into a clear, explainable inspection priority—from the
-            simulator today or an ESP32 sensor gateway tomorrow.
+            Where is water being lost—and could the sensor be wrong? Compare flow and pressure
+            across five pipe sections, trace the evidence, and decide what to inspect first.
           </p>
         </div>
         {mode === "demo" ? (
@@ -268,7 +270,11 @@ function Index() {
               onClick={() => setDemoRunning((value) => !value)}
               className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-primary px-5 text-sm font-bold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90"
             >
-              {demoRunning ? <Pause className="size-4" /> : <Play className="size-4 fill-current" />}
+              {demoRunning ? (
+                <Pause className="size-4" />
+              ) : (
+                <Play className="size-4 fill-current" />
+              )}
               {demoRunning ? "Pause simulation" : "Run simulation"}
             </button>
           </div>
@@ -278,6 +284,38 @@ function Index() {
           </span>
         )}
       </section>
+
+      <div
+        className="mb-6 grid gap-0 overflow-hidden rounded-2xl border bg-card sm:grid-cols-3"
+        aria-label="Investigation principles"
+      >
+        {[
+          [
+            "01 / LOCATE",
+            "Find the section, not just the alarm",
+            "Compare adjacent nodes to narrow the investigation to one of five sections.",
+          ],
+          [
+            "02 / CHALLENGE",
+            "Test a second explanation",
+            "Sensor drift and higher demand help challenge a suspected leak.",
+          ],
+          [
+            "03 / TRANSFER",
+            "Keep the same method on hardware",
+            "Demo and ESP32 measurements feed the same calculation rules.",
+          ],
+        ].map(([number, title, text]) => (
+          <div
+            key={number}
+            className="border-b p-5 last:border-b-0 sm:border-b-0 sm:border-r sm:last:border-r-0"
+          >
+            <p className="font-mono text-[10px] font-bold tracking-wider text-risk-low">{number}</p>
+            <h2 className="mt-2 text-sm font-bold">{title}</h2>
+            <p className="mt-2 text-xs leading-5 text-muted-foreground">{text}</p>
+          </div>
+        ))}
+      </div>
 
       <SensorSourcePanel
         mode={mode}
@@ -325,7 +363,9 @@ function Index() {
                         : "bg-background text-muted-foreground hover:border-primary/30 hover:bg-secondary hover:text-foreground"
                     }`}
                   >
-                    <Icon className={`size-4 shrink-0 ${isActive ? "text-aqua" : "text-primary"}`} />
+                    <Icon
+                      className={`size-4 shrink-0 ${isActive ? "text-aqua" : "text-primary"}`}
+                    />
                     <span className="text-xs font-bold leading-tight">{scenario.label}</span>
                   </button>
                 );
@@ -402,7 +442,10 @@ function Index() {
 
       {latest ? (
         <>
-          <section className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Network summary">
+          <section
+            className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4"
+            aria-label="Network summary"
+          >
             <article className="rounded-2xl border bg-card p-4 sm:p-5">
               <div className="mb-4 flex items-center justify-between">
                 <p className="text-xs font-semibold text-muted-foreground">Network balance</p>
@@ -443,7 +486,9 @@ function Index() {
                   {latest.priority}
                 </span>
               </div>
-              <p className="mt-2 text-[10px] text-muted-foreground sm:text-xs">{assessmentDetail}</p>
+              <p className="mt-2 text-[10px] text-muted-foreground sm:text-xs">
+                {assessmentDetail}
+              </p>
             </article>
             <article className="rounded-2xl border bg-card p-4 sm:p-5">
               <div className="mb-4 flex items-center justify-between">
@@ -563,15 +608,21 @@ function Index() {
                 </div>
                 <ol className="grid gap-4 text-xs text-primary-foreground/70 sm:grid-cols-3">
                   <li>
-                    <strong className="mb-1 block text-primary-foreground">01 / Start normal</strong>
+                    <strong className="mb-1 block text-primary-foreground">
+                      01 / Start normal
+                    </strong>
                     Point out the uncertainty band and stable pressure.
                   </li>
                   <li>
-                    <strong className="mb-1 block text-primary-foreground">02 / Develop a leak</strong>
+                    <strong className="mb-1 block text-primary-foreground">
+                      02 / Develop a leak
+                    </strong>
                     Run time forward and watch the local gap emerge.
                   </li>
                   <li>
-                    <strong className="mb-1 block text-primary-foreground">03 / Test sensor drift</strong>
+                    <strong className="mb-1 block text-primary-foreground">
+                      03 / Test sensor drift
+                    </strong>
                     Show why the system asks for calibration first.
                   </li>
                 </ol>
@@ -586,7 +637,10 @@ function Index() {
           )}
         </>
       ) : (
-        <section className="rounded-2xl border border-dashed bg-card px-6 py-12 text-center" aria-labelledby="real-empty-title">
+        <section
+          className="rounded-2xl border border-dashed bg-card px-6 py-12 text-center"
+          aria-labelledby="real-empty-title"
+        >
           <span className="mx-auto mb-5 flex size-12 items-center justify-center rounded-2xl bg-secondary text-primary">
             <RadioTower className="size-6" />
           </span>
@@ -600,8 +654,16 @@ function Index() {
           <div className="mx-auto mt-7 grid max-w-3xl gap-3 text-left sm:grid-cols-3">
             {[
               ["01", "Sense", "Connect calibrated flow and pressure sensors to the ESP32."],
-              ["02", "Serve", "Expose the documented JSON packet through an HTTPS gateway with CORS."],
-              ["03", "Analyze", "Connect the feed; the existing engine calculates every inspection priority."],
+              [
+                "02",
+                "Serve",
+                "Expose the documented JSON packet through an HTTPS gateway with CORS.",
+              ],
+              [
+                "03",
+                "Analyze",
+                "Connect the feed; the existing engine calculates every inspection priority.",
+              ],
             ].map(([number, title, text]) => (
               <div key={number} className="rounded-xl bg-secondary/50 p-4">
                 <span className="font-mono text-[10px] font-bold text-aqua">{number}</span>
@@ -612,6 +674,8 @@ function Index() {
           </div>
         </section>
       )}
+
+      <CompetitionBrief />
     </div>
   );
 }

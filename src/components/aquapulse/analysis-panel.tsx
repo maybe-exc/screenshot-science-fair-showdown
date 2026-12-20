@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { ArrowUpRight, Check, CircleAlert, Gauge, ShieldCheck } from "lucide-react";
 
 import { riskBadgeClass } from "@/components/aquapulse/risk-styles";
-import type { Snapshot } from "@/lib/simulation";
+import { BASELINE_PRESSURE_DROP, type Snapshot } from "@/lib/simulation";
 
 interface AnalysisPanelProps {
   snapshot: Snapshot;
@@ -66,7 +66,7 @@ export function AnalysisPanel({ snapshot }: AnalysisPanelProps) {
             <div className="absolute inset-0 flex flex-col items-center justify-center">
               <span className="font-mono text-2xl font-bold">{snapshot.confidence}%</span>
               <span className="text-[9px] font-medium uppercase tracking-wider text-muted-foreground">
-                confidence
+                rule strength
               </span>
             </div>
           </div>
@@ -121,6 +121,33 @@ export function AnalysisPanel({ snapshot }: AnalysisPanelProps) {
           </ol>
         </div>
 
+        {suspected && (
+          <section
+            className="mt-5 rounded-xl border bg-secondary/40 p-4"
+            aria-label="Live calculation"
+          >
+            <h4 className="text-xs font-bold text-primary">Follow the calculation</h4>
+            <p className="mt-3 font-mono text-xs leading-6">
+              ΔQ = {suspected.inflow.toFixed(1)} − {suspected.outflow.toFixed(1)} ={" "}
+              {suspected.residual.toFixed(1)} L/min
+            </p>
+            <p className="mt-1 text-[11px] leading-5 text-muted-foreground">
+              Compare with the ±{suspected.uncertainty.toFixed(1)} L/min demo uncertainty band.
+            </p>
+            <p className="mt-3 font-mono text-xs leading-6">
+              ΔP = {suspected.pressureIn.toFixed(2)} − {suspected.pressureOut.toFixed(2)} ={" "}
+              {suspected.pressureDrop.toFixed(2)} bar
+            </p>
+            <p className="mt-1 text-[11px] leading-5 text-muted-foreground">
+              Baseline: {BASELINE_PRESSURE_DROP.toFixed(2)} bar. Extra drop:{" "}
+              {(suspected.pressureDrop - BASELINE_PRESSURE_DROP).toFixed(2)} bar.
+              {snapshot.assessment === "leak"
+                ? " Both measurements support inspection of this section."
+                : " Flow alone is not enough: verify and calibrate the sensor first."}
+            </p>
+          </section>
+        )}
+
         <Link
           to="/method"
           className="mt-5 flex items-center justify-between rounded-xl border px-4 py-3 text-xs font-bold text-primary transition-colors hover:bg-secondary"
@@ -131,7 +158,8 @@ export function AnalysisPanel({ snapshot }: AnalysisPanelProps) {
       </div>
 
       <p className="border-t bg-secondary/40 px-5 py-3 text-[10px] leading-relaxed text-muted-foreground">
-        Inspection priority only. This result does not confirm a leak or predict pipe failure.
+        Rule strength is a heuristic indicator, not a measured probability or accuracy rating.
+        Inspection priority does not confirm a leak or predict pipe failure.
       </p>
     </aside>
   );
